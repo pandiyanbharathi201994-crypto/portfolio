@@ -1,3 +1,4 @@
+
 /**
  * Portfolio Interactive Scripts
  * Author: Bharathi
@@ -12,6 +13,8 @@
  * - 3D Avatar tilt on mouse movement
  * - Accessible FAQ accordion
  * - Client-side validated contact form with feedback
+ * - Dynamic footer year
+ * - Resume modal (Preview, Print & Close)
  */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -19,123 +22,162 @@ document.addEventListener('DOMContentLoaded', () => {
   /* ==========================================================================
      1. Theme Switcher (Dark / Light)
      ========================================================================== */
+
   const themeToggleBtn = document.getElementById('themeToggleBtn');
   const htmlRoot = document.documentElement;
 
-  // Retrieve saved theme or detect system preference
   const savedTheme = localStorage.getItem('portfolio-theme');
-  const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const systemPrefersDark = window.matchMedia &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches;
+
   const initialTheme = savedTheme || (systemPrefersDark ? 'dark' : 'light');
-
-  setTheme(initialTheme);
-
-  if (themeToggleBtn) {
-    themeToggleBtn.addEventListener('click', () => {
-      const currentTheme = htmlRoot.getAttribute('data-theme');
-      const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
-      setTheme(nextTheme);
-    });
-  }
 
   function setTheme(theme) {
     htmlRoot.setAttribute('data-theme', theme);
     localStorage.setItem('portfolio-theme', theme);
   }
 
+  setTheme(initialTheme);
+
+  if (themeToggleBtn) {
+    themeToggleBtn.addEventListener('click', () => {
+      const currentTheme = htmlRoot.getAttribute('data-theme');
+      setTheme(currentTheme === 'dark' ? 'light' : 'dark');
+    });
+  }
+
+
   /* ==========================================================================
      2. Particle Background Canvas
      ========================================================================== */
+
   const canvas = document.getElementById('particleCanvas');
+
   if (canvas) {
     const ctx = canvas.getContext('2d');
-    let width = 0;
-    let height = 0;
-    let particles = [];
-    const particleCount = 65;
 
-    function resizeCanvas() {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
-    }
-    resizeCanvas();
-    window.addEventListener('resize', resizeCanvas);
+    if (ctx) {
+      let width = 0;
+      let height = 0;
+      let particles = [];
 
-    class Particle {
-      constructor() {
-        this.reset();
+      const particleCount = 65;
+
+      function resizeCanvas() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
       }
 
-      reset() {
-        this.x = Math.random() * width;
-        this.y = Math.random() * height;
-        this.size = Math.random() * 2 + 0.8;
-        this.speedY = Math.random() * 0.45 + 0.15;
-        this.speedX = (Math.random() - 0.5) * 0.3;
-        this.alpha = Math.random() * 0.5 + 0.2;
-        this.life = 0;
-        this.maxLife = Math.random() * 300 + 150;
-        this.isIndigo = Math.random() > 0.4;
-      }
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
 
-      update() {
-        this.x += this.speedX;
-        this.y -= this.speedY;
-        this.life++;
-
-        if (this.life > this.maxLife || this.y < -10 || this.x < -10 || this.x > width + 10) {
+      class Particle {
+        constructor() {
           this.reset();
-          this.y = height + 10;
+        }
+
+        reset() {
+          this.x = Math.random() * width;
+          this.y = Math.random() * height;
+          this.size = Math.random() * 2 + 0.8;
+          this.speedY = Math.random() * 0.45 + 0.15;
+          this.speedX = (Math.random() - 0.5) * 0.3;
+          this.alpha = Math.random() * 0.5 + 0.2;
+          this.life = 0;
+          this.maxLife = Math.random() * 300 + 150;
+          this.isIndigo = Math.random() > 0.4;
+        }
+
+        update() {
+          this.x += this.speedX;
+          this.y -= this.speedY;
+          this.life++;
+
+          if (
+            this.life > this.maxLife ||
+            this.y < -10 ||
+            this.x < -10 ||
+            this.x > width + 10
+          ) {
+            this.reset();
+            this.y = height + 10;
+          }
+        }
+
+        draw() {
+          const lifeRatio = this.life / this.maxLife;
+          let fade = 1;
+
+          if (lifeRatio < 0.15) {
+            fade = lifeRatio / 0.15;
+          } else if (lifeRatio > 0.85) {
+            fade = (1 - lifeRatio) / 0.15;
+          }
+
+          const isDark = htmlRoot.getAttribute('data-theme') === 'dark';
+          const particleAlpha = this.alpha * fade * (isDark ? 0.7 : 0.45);
+
+          const color = this.isIndigo
+            ? `hsla(226, 85%, 68%, ${particleAlpha})`
+            : `hsla(190, 90%, 55%, ${particleAlpha})`;
+
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.fill();
         }
       }
 
-      draw() {
-        const lifeRatio = this.life / this.maxLife;
-        let fade = 1;
-        if (lifeRatio < 0.15) fade = lifeRatio / 0.15;
-        else if (lifeRatio > 0.85) fade = (1 - lifeRatio) / 0.15;
+      particles = Array.from(
+        { length: particleCount },
+        () => new Particle()
+      );
 
-        const isDark = htmlRoot.getAttribute('data-theme') === 'dark';
-        const particleAlpha = this.alpha * fade * (isDark ? 0.7 : 0.45);
-        const color = this.isIndigo
-          ? `hsla(226, 85%, 68%, ${particleAlpha})`
-          : `hsla(190, 90%, 55%, ${particleAlpha})`;
+      function animateParticles() {
+        ctx.clearRect(0, 0, width, height);
 
-        ctx.beginPath();
-        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-        ctx.fillStyle = color;
-        ctx.fill();
+        particles.forEach(particle => {
+          particle.update();
+          particle.draw();
+        });
+
+        requestAnimationFrame(animateParticles);
       }
-    }
 
-    particles = Array.from({ length: particleCount }, () => new Particle());
-
-    function animateParticles() {
-      ctx.clearRect(0, 0, width, height);
-      particles.forEach(p => {
-        p.update();
-        p.draw();
-      });
-      requestAnimationFrame(animateParticles);
+      animateParticles();
     }
-    animateParticles();
   }
+
 
   /* ==========================================================================
      3. Dynamic Typing Effect
      ========================================================================== */
+
   const typedEl = document.getElementById('typedText');
+  const roleLead = document.querySelector('.role-lead');
+
   if (typedEl) {
+
+    // Set the common beginning of every role.
+    if (roleLead) {
+      roleLead.textContent = 'I am ';
+    }
+
+    // Each role includes the correct article: a / an.
     const roles = [
-      'MBA Graduate & Web Developer',
-      'Frontend Developer (React.js, JS)',
-      'Commerce & Business Mindset',
-      'Web Apps & MongoDB Enthusiast',
-      'Organized Problem Solver & Team Player'
+      'a Web Developer',
+      'a Frontend Developer',
+      'a React.js Developer',
+      'a PHP Learner',
+      'a Java & Spring Boot Learner',
+      'an MBA Graduate',
+      'an Organized Problem Solver'
     ];
 
     let roleIndex = 0;
     let charIndex = 0;
     let isDeleting = false;
+
     const typeDelay = 90;
     const eraseDelay = 45;
     const holdDelay = 1800;
@@ -145,6 +187,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (!isDeleting) {
         charIndex++;
+
         typedEl.textContent = currentRole.substring(0, charIndex);
 
         if (charIndex === currentRole.length) {
@@ -152,8 +195,10 @@ document.addEventListener('DOMContentLoaded', () => {
           setTimeout(handleTyping, holdDelay);
           return;
         }
+
       } else {
         charIndex--;
+
         typedEl.textContent = currentRole.substring(0, charIndex);
 
         if (charIndex === 0) {
@@ -162,31 +207,26 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
 
-      setTimeout(handleTyping, isDeleting ? eraseDelay : typeDelay);
+      setTimeout(
+        handleTyping,
+        isDeleting ? eraseDelay : typeDelay
+      );
     }
 
     handleTyping();
   }
 
+
   /* ==========================================================================
      4. Navigation Bar Scroll State & Mobile Menu
      ========================================================================== */
+
   const navbar = document.getElementById('navbar');
   const hamburger = document.getElementById('hamburger');
   const navLinks = document.getElementById('navLinks');
+
   const allNavLinks = document.querySelectorAll('.nav-link');
   const sections = document.querySelectorAll('section[id]');
-
-  window.addEventListener('scroll', () => {
-    if (navbar) {
-      if (window.scrollY > 40) {
-        navbar.classList.add('scrolled');
-      } else {
-        navbar.classList.remove('scrolled');
-      }
-    }
-    updateActiveNav();
-  });
 
   function updateActiveNav() {
     let activeId = '';
@@ -195,7 +235,11 @@ document.addEventListener('DOMContentLoaded', () => {
     sections.forEach(section => {
       const top = section.offsetTop;
       const height = section.offsetHeight;
-      if (scrollPosition >= top && scrollPosition < top + height) {
+
+      if (
+        scrollPosition >= top &&
+        scrollPosition < top + height
+      ) {
         activeId = section.getAttribute('id');
       }
     });
@@ -209,14 +253,31 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Hamburger menu toggle
+  function updateNavbar() {
+    if (navbar) {
+      if (window.scrollY > 40) {
+        navbar.classList.add('scrolled');
+      } else {
+        navbar.classList.remove('scrolled');
+      }
+    }
+
+    updateActiveNav();
+  }
+
+  window.addEventListener('scroll', updateNavbar);
+
+  // Set the correct navigation state when the page first loads.
+  updateNavbar();
+
+  // Hamburger menu toggle.
   if (hamburger && navLinks) {
     hamburger.addEventListener('click', () => {
       hamburger.classList.toggle('open');
       navLinks.classList.toggle('open');
     });
 
-    // Close mobile menu when link is clicked
+    // Close mobile menu when a navigation link is clicked.
     allNavLinks.forEach(link => {
       link.addEventListener('click', () => {
         hamburger.classList.remove('open');
@@ -225,110 +286,149 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+
   /* ==========================================================================
      5. Scroll Reveal & Animated Skill Progress Bars
      ========================================================================== */
+
   const revealElements = document.querySelectorAll('.reveal-item');
-  if ('IntersectionObserver' in window) {
-    const revealObserver = new IntersectionObserver((entries, observer) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('in-view');
-          observer.unobserve(entry.target);
-        }
-      });
-    }, {
-      threshold: 0.12,
-      rootMargin: '0px 0px -40px 0px'
-    });
-
-    revealElements.forEach(el => revealObserver.observe(el));
-
-    // Skill Progress Bars observer
-    const skillsSection = document.getElementById('skills');
-    if (skillsSection) {
-      const skillsObserver = new IntersectionObserver((entries, observer) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            animateSkillBars();
-            observer.unobserve(entry.target);
-          }
-        });
-      }, { threshold: 0.2 });
-
-      skillsObserver.observe(skillsSection);
-    }
-  } else {
-    // Fallback if IntersectionObserver not supported
-    revealElements.forEach(el => el.classList.add('in-view'));
-    animateSkillBars();
-  }
 
   function animateSkillBars() {
     const bars = document.querySelectorAll('.skill-progress-bar');
+
     bars.forEach(bar => {
       const level = bar.getAttribute('data-level');
       const fill = bar.querySelector('.skill-fill');
-      if (fill && level) {
+
+      if (fill && level !== null) {
         fill.style.width = `${level}%`;
       }
     });
   }
 
+  if ('IntersectionObserver' in window) {
+
+    const revealObserver = new IntersectionObserver(
+      (entries, observer) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in-view');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      {
+        threshold: 0.12,
+        rootMargin: '0px 0px -40px 0px'
+      }
+    );
+
+    revealElements.forEach(element => {
+      revealObserver.observe(element);
+    });
+
+    // Skill progress bar observer.
+    const skillsSection = document.getElementById('skills');
+
+    if (skillsSection) {
+      const skillsObserver = new IntersectionObserver(
+        (entries, observer) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              animateSkillBars();
+              observer.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.2 }
+      );
+
+      skillsObserver.observe(skillsSection);
+    }
+
+  } else {
+    // Fallback for browsers without IntersectionObserver.
+    revealElements.forEach(element => {
+      element.classList.add('in-view');
+    });
+
+    animateSkillBars();
+  }
+
+
   /* ==========================================================================
      6. 3D Avatar Tilt Effect on Mouse Move
      ========================================================================== */
+
   const avatarCard = document.getElementById('avatarCard');
+
   if (avatarCard && window.innerWidth > 768) {
     const avatarFrame = avatarCard.querySelector('.avatar-frame');
 
-    avatarCard.addEventListener('mousemove', e => {
-      const rect = avatarCard.getBoundingClientRect();
-      const centerX = rect.left + rect.width / 2;
-      const centerY = rect.top + rect.height / 2;
+    if (avatarFrame) {
+      avatarCard.addEventListener('mousemove', event => {
+        const rect = avatarCard.getBoundingClientRect();
 
-      const deltaX = (e.clientX - centerX) / (rect.width / 2);
-      const deltaY = (e.clientY - centerY) / (rect.height / 2);
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
 
-      const rotateY = deltaX * 12; // degrees
-      const rotateX = -deltaY * 12;
+        const deltaX = (event.clientX - centerX) / (rect.width / 2);
+        const deltaY = (event.clientY - centerY) / (rect.height / 2);
 
-      if (avatarFrame) {
-        avatarFrame.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
-      }
-    });
+        const rotateY = deltaX * 12;
+        const rotateX = -deltaY * 12;
 
-    avatarCard.addEventListener('mouseleave', () => {
-      if (avatarFrame) {
-        avatarFrame.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
-      }
-    });
+        avatarFrame.style.transform =
+          `perspective(1000px) rotateX(${rotateX}deg) ` +
+          `rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+      });
+
+      avatarCard.addEventListener('mouseleave', () => {
+        avatarFrame.style.transform =
+          'perspective(1000px) rotateX(0deg) ' +
+          'rotateY(0deg) scale3d(1, 1, 1)';
+      });
+    }
   }
+
 
   /* ==========================================================================
      7. Projects Category Filter
      ========================================================================== */
+
   const filterBtns = document.querySelectorAll('.filter-btn');
   const projectCards = document.querySelectorAll('.project-card');
 
   filterBtns.forEach(btn => {
     btn.addEventListener('click', () => {
-      filterBtns.forEach(b => b.classList.remove('active'));
+
+      filterBtns.forEach(button => {
+        button.classList.remove('active');
+      });
+
       btn.classList.add('active');
 
       const filterValue = btn.getAttribute('data-filter');
 
       projectCards.forEach(card => {
-        const cardCategories = card.getAttribute('data-category') || '';
-        if (filterValue === 'all' || cardCategories.includes(filterValue)) {
+        const cardCategories =
+          card.getAttribute('data-category') || '';
+
+        if (
+          filterValue === 'all' ||
+          cardCategories.includes(filterValue)
+        ) {
           card.style.display = 'flex';
+
           setTimeout(() => {
             card.style.opacity = '1';
             card.style.transform = 'translateY(0)';
           }, 10);
+
         } else {
           card.style.opacity = '0';
           card.style.transform = 'translateY(15px)';
+
           setTimeout(() => {
             card.style.display = 'none';
           }, 250);
@@ -337,9 +437,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+
   /* ==========================================================================
      8. FAQ Accordion
      ========================================================================== */
+
   const faqItems = document.querySelectorAll('.faq-item');
 
   faqItems.forEach(item => {
@@ -350,14 +452,24 @@ document.addEventListener('DOMContentLoaded', () => {
       trigger.addEventListener('click', () => {
         const isActive = item.classList.contains('active');
 
-        // Close all other items for neat accordion feel
+        // Close all other FAQ items.
         faqItems.forEach(otherItem => {
           if (otherItem !== item) {
             otherItem.classList.remove('active');
-            const otherTrigger = otherItem.querySelector('.faq-trigger');
-            const otherDrawer = otherItem.querySelector('.faq-drawer');
-            if (otherTrigger) otherTrigger.setAttribute('aria-expanded', 'false');
-            if (otherDrawer) otherDrawer.style.maxHeight = null;
+
+            const otherTrigger =
+              otherItem.querySelector('.faq-trigger');
+
+            const otherDrawer =
+              otherItem.querySelector('.faq-drawer');
+
+            if (otherTrigger) {
+              otherTrigger.setAttribute('aria-expanded', 'false');
+            }
+
+            if (otherDrawer) {
+              otherDrawer.style.maxHeight = null;
+            }
           }
         });
 
@@ -365,6 +477,7 @@ document.addEventListener('DOMContentLoaded', () => {
           item.classList.add('active');
           trigger.setAttribute('aria-expanded', 'true');
           drawer.style.maxHeight = `${drawer.scrollHeight}px`;
+
         } else {
           item.classList.remove('active');
           trigger.setAttribute('aria-expanded', 'false');
@@ -374,15 +487,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+
   /* ==========================================================================
      9. Contact Form Validation & Submission
      ========================================================================== */
+
   const contactForm = document.getElementById('contactForm');
   const formSuccess = document.getElementById('formSuccess');
 
   if (contactForm) {
-    contactForm.addEventListener('submit', e => {
-      e.preventDefault();
+    contactForm.addEventListener('submit', event => {
+      event.preventDefault();
 
       const nameInput = document.getElementById('userName');
       const emailInput = document.getElementById('userEmail');
@@ -393,70 +508,112 @@ document.addEventListener('DOMContentLoaded', () => {
       const emailError = document.getElementById('emailError');
       const messageError = document.getElementById('messageError');
 
-      // Reset errors
+      // Make sure all required form elements exist.
+      if (
+        !nameInput ||
+        !emailInput ||
+        !messageInput ||
+        !nameError ||
+        !emailError ||
+        !messageError
+      ) {
+        return;
+      }
+
+      // Reset previous errors.
       nameError.textContent = '';
       emailError.textContent = '';
       messageError.textContent = '';
 
       let isValid = true;
 
-      // Validate Name
+      // Validate name.
       if (!nameInput.value.trim()) {
         nameError.textContent = 'Please enter your name.';
         shakeElement(nameInput);
         isValid = false;
       }
 
-      // Validate Email
+      // Validate email.
       const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
       if (!emailInput.value.trim()) {
         emailError.textContent = 'Please enter your email.';
         shakeElement(emailInput);
         isValid = false;
+
       } else if (!emailPattern.test(emailInput.value.trim())) {
-        emailError.textContent = 'Please enter a valid email address.';
+        emailError.textContent =
+          'Please enter a valid email address.';
+
         shakeElement(emailInput);
         isValid = false;
       }
 
-      // Validate Message
+      // Validate message.
       if (!messageInput.value.trim()) {
-        messageError.textContent = 'Please write a brief message.';
+        messageError.textContent =
+          'Please write a brief message.';
+
         shakeElement(messageInput);
         isValid = false;
       }
 
-      if (!isValid) return;
+      if (!isValid) {
+        return;
+      }
 
-      // Simulate sending
-      const originalBtnText = submitBtn.querySelector('.btn-text').textContent;
-      submitBtn.disabled = true;
-      submitBtn.querySelector('.btn-text').textContent = 'Sending Message...';
+      // Simulate sending.
+      // Note: This does not actually send an email.
+      const submitText = submitBtn
+        ? submitBtn.querySelector('.btn-text')
+        : null;
+
+      const originalBtnText = submitText
+        ? submitText.textContent
+        : '';
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+      }
+
+      if (submitText) {
+        submitText.textContent = 'Sending Message...';
+      }
 
       setTimeout(() => {
         contactForm.reset();
-        submitBtn.disabled = false;
-        submitBtn.querySelector('.btn-text').textContent = originalBtnText;
+
+        if (submitBtn) {
+          submitBtn.disabled = false;
+        }
+
+        if (submitText) {
+          submitText.textContent = originalBtnText;
+        }
 
         if (formSuccess) {
           formSuccess.classList.add('show');
+
           setTimeout(() => {
             formSuccess.classList.remove('show');
           }, 6000);
         }
+
       }, 1200);
     });
   }
 
   function shakeElement(element) {
     element.style.animation = 'none';
-    element.offsetHeight; // trigger reflow
+    element.offsetHeight;
     element.style.animation = 'input-shake 0.4s ease';
     element.focus();
   }
 
-  // Inject input shake keyframe
+  // Add input shake animation.
   const styleSheet = document.createElement('style');
+
   styleSheet.textContent = `
     @keyframes input-shake {
       0%, 100% { transform: translateX(0); }
@@ -464,27 +621,42 @@ document.addEventListener('DOMContentLoaded', () => {
       40%, 80% { transform: translateX(6px); }
     }
   `;
+
   document.head.appendChild(styleSheet);
+
 
   /* ==========================================================================
      10. Dynamic Current Year in Footer
      ========================================================================== */
+
   const yearEl = document.getElementById('currentYear');
+
   if (yearEl) {
     yearEl.textContent = new Date().getFullYear();
   }
 
+
   /* ==========================================================================
      11. Resume Modal (Preview, Print & Close)
      ========================================================================== */
-  const resumeModal = document.getElementById('resumeModal');
-  const openResumeBtns = document.querySelectorAll('.open-resume-btn, #hero-resume-btn, #cvDownloadBtn');
-  const closeResumeModal = document.getElementById('closeResumeModal');
-  const printResumeBtn = document.getElementById('printResumeBtn');
 
+  const resumeModal = document.getElementById('resumeModal');
+
+  const openResumeBtns = document.querySelectorAll(
+    '.open-resume-btn, #hero-resume-btn, #cvDownloadBtn'
+  );
+
+  const closeResumeModal =
+    document.getElementById('closeResumeModal');
+
+  const printResumeBtn =
+    document.getElementById('printResumeBtn');
+
+  // Open resume modal.
   openResumeBtns.forEach(btn => {
-    btn.addEventListener('click', e => {
-      e.preventDefault();
+    btn.addEventListener('click', event => {
+      event.preventDefault();
+
       if (resumeModal) {
         resumeModal.classList.add('active');
         document.body.style.overflow = 'hidden';
@@ -492,6 +664,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  // Close resume modal.
   function hideResumeModal() {
     if (resumeModal) {
       resumeModal.classList.remove('active');
@@ -503,20 +676,27 @@ document.addEventListener('DOMContentLoaded', () => {
     closeResumeModal.addEventListener('click', hideResumeModal);
   }
 
+  // Close when clicking outside the modal content.
   if (resumeModal) {
-    resumeModal.addEventListener('click', e => {
-      if (e.target === resumeModal) {
+    resumeModal.addEventListener('click', event => {
+      if (event.target === resumeModal) {
         hideResumeModal();
       }
     });
   }
 
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && resumeModal && resumeModal.classList.contains('active')) {
+  // Close with Escape key.
+  document.addEventListener('keydown', event => {
+    if (
+      event.key === 'Escape' &&
+      resumeModal &&
+      resumeModal.classList.contains('active')
+    ) {
       hideResumeModal();
     }
   });
 
+  // Print resume.
   if (printResumeBtn) {
     printResumeBtn.addEventListener('click', () => {
       window.print();
