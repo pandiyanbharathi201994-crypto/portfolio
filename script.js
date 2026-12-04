@@ -270,11 +270,13 @@ document.addEventListener('DOMContentLoaded', () => {
   // Set the correct navigation state when the page first loads.
   updateNavbar();
 
-  // Hamburger menu toggle.
+  // Hamburger menu toggle with accessibility support.
   if (hamburger && navLinks) {
     hamburger.addEventListener('click', () => {
-      hamburger.classList.toggle('open');
-      navLinks.classList.toggle('open');
+      const isOpen = navLinks.classList.toggle('open');
+
+      hamburger.classList.toggle('open', isOpen);
+      hamburger.setAttribute('aria-expanded', String(isOpen));
     });
 
     // Close mobile menu when a navigation link is clicked.
@@ -282,6 +284,7 @@ document.addEventListener('DOMContentLoaded', () => {
       link.addEventListener('click', () => {
         hamburger.classList.remove('open');
         navLinks.classList.remove('open');
+        hamburger.setAttribute('aria-expanded', 'false');
       });
     });
   }
@@ -563,44 +566,23 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      // Simulate sending.
-      // Note: This does not actually send an email.
-      const submitText = submitBtn
-        ? submitBtn.querySelector('.btn-text')
-        : null;
+    
+      // Open Gmail compose using mailto.
+      const recipient = 'vivekbharathi1995@gmail.com';
 
-      const originalBtnText = submitText
-        ? submitText.textContent
-        : '';
+      const subject = `Portfolio Contact Message from ${nameInput.value.trim()}`;
 
-      if (submitBtn) {
-        submitBtn.disabled = true;
-      }
+      const body =
+        `Name: ${nameInput.value.trim()}\n` +
+        `Email: ${emailInput.value.trim()}\n\n` +
+        `Message:\n${messageInput.value.trim()}`;
 
-      if (submitText) {
-        submitText.textContent = 'Sending Message...';
-      }
+      const mailtoLink =
+        `mailto:${recipient}?subject=${encodeURIComponent(subject)}` +
+        `&body=${encodeURIComponent(body)}`;
 
-      setTimeout(() => {
-        contactForm.reset();
+      window.location.href = mailtoLink;
 
-        if (submitBtn) {
-          submitBtn.disabled = false;
-        }
-
-        if (submitText) {
-          submitText.textContent = originalBtnText;
-        }
-
-        if (formSuccess) {
-          formSuccess.classList.add('show');
-
-          setTimeout(() => {
-            formSuccess.classList.remove('show');
-          }, 6000);
-        }
-
-      }, 1200);
     });
   }
 
